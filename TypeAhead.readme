@@ -1,0 +1,117 @@
+TypeAhead 1.4
+TypeAhead by TjLaZer 2026
+
+Type the first few letters of a file or drawer name to jump straight to it,
+in Workbench 3.1 windows and in the ASL file requester.
+
+
+WORKBENCH
+---------
+Click a drawer window (or the main Workbench window) so it is active,
+then type the start of a name:
+
+  fru    selects "Fruit" and scrolls the window so it is visible
+  gra    selects "Grape" (the first match in alphabetical order)
+
+- Letters typed within 1 second of each other build up the search.
+  After a pause, the next letter starts a new search. The pause is
+  timed from one keypress to the next with the system clock.
+- In a big drawer, letters typed while Workbench is still redrawing are
+  merged, so only the latest search is shown.
+- Backspace removes the last letter, Esc clears the search.
+- Upper/lower case does not matter.
+- Works in icon view and in the View By Name/Date/Size text views.
+- Keys with Ctrl, Alt or Amiga held are passed through untouched, so the
+  normal menu shortcuts keep working.
+- Workbench's own requesters (Rename, Execute Command, Information...)
+  are left alone, so typing in them works as before.
+
+
+OS 3.5 / 3.9 WORKBENCH
+----------------------
+The OS 3.5/3.9 Workbench (workbench.library 44 and up, loaded from LIBS:)
+already selects icons as you type, but waits 3 seconds before a pause
+starts a new search. On those systems TypeAhead leaves Workbench's own
+search alone and sets its pause from TIMEOUT instead, using the official
+WorkbenchControl() setting ("type restart time"). The old value is put
+back when TypeAhead quits.
+
+That setting is in whole seconds, so TIMEOUT is rounded to the nearest
+second, minimum 1: TIMEOUT=10 gives 1 second, TIMEOUT=20 gives 2.
+
+
+ASL FILE REQUESTER
+------------------
+Works with the OS 3.1 asl.library (v40) and the OS 3.9 one (v45). The File
+field is active when the requester opens, and TypeAhead turns it into an
+autocomplete field:
+
+  type "ma"  ->  File shows "Mango" with the cursor after "Ma",
+                 and the list scrolls to it
+  Return     ->  accepts "Mango" (or opens it, if it is a drawer)
+
+- Keep typing to narrow the match ("man" -> "Mango").
+- The first match in alphabetical order is used, as on Workbench.
+- With asl.library v40 a drawer is completed with a "/" ("fr" -> "Fruit/"),
+  because v40 only opens a drawer from the File field when the name ends
+  in "/". v45 opens it without one.
+- Backspace removes the completion and the last letter you typed.
+- If the field already holds a name when the requester opens, the first
+  letter you type starts a new search instead of being inserted in front.
+- If nothing matches, what you typed stays exactly as typed, so typing a
+  new file name in a save requester works normally.
+
+
+INSTALLING
+----------
+Copy TypeAhead and TypeAhead.info to SYS:WBStartup.
+It starts with Workbench from then on.
+
+Or start it from a Shell or your S:User-Startup:
+  Run >NIL: TypeAhead
+
+Run it a second time (or double-click its icon again) to quit it.
+
+
+OPTIONS
+-------
+Tool Types (in the icon) or Shell arguments:
+
+  TIMEOUT=n   Pause, in tenths of a second, that starts a new search.
+              2 to 100, default 10 (1 second).
+  DEBUG       Writes a log to RAM:TypeAhead.log: for every key, the gap
+              since the previous key, whether it started a new search or
+              was added to the current one, and how long Workbench took.
+
+  DONOTWAIT   (Tool Type only) needed in WBStartup so Workbench does not
+              wait for TypeAhead to finish. Leave it in the icon.
+
+Shell template: TIMEOUT/K/N,DEBUG/S
+
+
+REQUIREMENTS
+------------
+- Workbench windows: Kickstart 3.1 (workbench.library 40.5 in ROM), any
+  3.1 ROM, or OS 3.5/3.9 (workbench.library 44+). Runs on 68000 and up.
+- For the file requester part: asl.library 40.x (OS 3.1) or 45.x
+  (OS 3.9 / BoingBag).
+
+TypeAhead looks for the code it needs by searching for it, and checks
+what it finds, before changing anything. If your workbench.library or
+asl.library is a different version, that part is simply switched off and
+nothing is patched. With DEBUG on, the log says which parts are active.
+
+
+HOW IT WORKS
+------------
+Workbench: an input handler picks up plain letter keys while a
+Workbench drawer window is active, and asks the Workbench process to
+do the search. Workbench runs the request in its own task, through the
+same internal message type it uses for its own requests, so its icon
+lists are never touched from another task. The match is then selected
+and scrolled into view with Workbench's own select and scroll routines.
+
+ASL: TypeAhead wraps asl.library's edit hook for the File field (in
+memory only; the file on disk is not changed) and fills in the rest of
+the matching name after asl's normal editing. asl.library is kept open
+while TypeAhead runs, and the original code is put back when you quit.
